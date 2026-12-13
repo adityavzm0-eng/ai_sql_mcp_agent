@@ -1,0 +1,7 @@
+quarter,region,category,revenue,units_sold,churn_rate
+2026-Q1,North America,Software,48500,142,2.1
+2026-Q1,Europe West,Security,31200,89,1.8
+2026-Q1,South Asia,Software,36900,115,1.5
+2026-Q2,North America,Services,54100,68,1.9
+2026-Q2,Asia Pacific,Hardware,29400,74,2.4
+2026-Q2,South Asia,Services,41800,55,1.3
