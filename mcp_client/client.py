@@ -174,7 +174,7 @@ class MultiMCPClient:
             self._tool_registry = bare
             self._qualified_registry = qualified
 
-    async def _connect_server_async(self, server_name: str, timeout: float = 20.0) -> MCPServerStatus:
+    async def _connect_server_async(self, server_name: str, timeout: float = 45.0) -> MCPServerStatus:
         if server_name not in self._definitions:
             raise KeyError(f"Unknown MCP server '{server_name}'. Registered: {list(self._definitions)}")
 
@@ -314,22 +314,22 @@ class MultiMCPClient:
         if names:
             await asyncio.gather(*(self._disconnect_server_async(name) for name in names), return_exceptions=True)
 
-    def connect_server(self, server_name: str, timeout: float = 20.0) -> MCPServerStatus:
+    def connect_server(self, server_name: str, timeout: float = 45.0) -> MCPServerStatus:
         """Connect to a single MCP server synchronously."""
-        return self._submit(self._connect_server_async(server_name, timeout=timeout), timeout=timeout + 5.0)
+        return self._submit(self._connect_server_async(server_name, timeout=timeout), timeout=timeout + 10.0)
 
     def disconnect_server(self, server_name: str) -> MCPServerStatus:
         """Disconnect a single MCP server synchronously."""
         return self._submit(self._disconnect_server_async(server_name), timeout=10.0)
 
-    def reconnect_server(self, server_name: str, timeout: float = 20.0) -> MCPServerStatus:
+    def reconnect_server(self, server_name: str, timeout: float = 45.0) -> MCPServerStatus:
         """Disconnect and reconnect a server (useful after DB config updates)."""
         self.disconnect_server(server_name)
         return self.connect_server(server_name, timeout=timeout)
 
     def connect_all(self, server_names: Optional[List[str]] = None) -> Dict[str, MCPServerStatus]:
         """Connect to all registered (or specified) MCP servers simultaneously."""
-        return self._submit(self._connect_many_async(server_names), timeout=45.0)
+        return self._submit(self._connect_many_async(server_names), timeout=60.0)
 
     def disconnect_all(self) -> None:
         """Disconnect all connected MCP servers."""

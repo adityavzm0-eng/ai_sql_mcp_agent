@@ -252,6 +252,7 @@ class AppSettings:
         env = {
             "PYTHONPATH": str(self.project_root),
             "PYTHONIOENCODING": "utf-8",
+            "PYTHONUNBUFFERED": "1",
             "LOG_LEVEL": self.log_level,
             "UPLOADS_DIR": str(uploads_dir),
             "ACTIVE_DOC_DB_PATH": str(active_db),

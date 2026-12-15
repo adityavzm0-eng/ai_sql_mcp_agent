@@ -9,6 +9,7 @@ and strict read-only SQL validation.
 from __future__ import annotations
 
 import json
+import math
 import os
 import re
 import sqlite3
@@ -16,8 +17,6 @@ import sys
 import time
 from pathlib import Path
 from typing import Any, Dict, List
-
-import pandas as pd
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
@@ -90,7 +89,7 @@ def _unique_table_name(stem: str, used: set[str]) -> str:
 
 
 def _serialize_val(val: Any) -> Any:
-    if val is None or (isinstance(val, float) and pd.isna(val)):
+    if val is None or (isinstance(val, float) and math.isnan(val)):
         return None
     if isinstance(val, (str, int, float, bool)):
         return val
@@ -110,6 +109,8 @@ def _drop_all_tables(conn: sqlite3.Connection) -> None:
 
 def _ingest_files(file_specs: List[Dict[str, str]]) -> Dict[str, Any]:
     """Load a list of {file_path, sheet_name?} specs into active_document.db, replacing prior docs."""
+    import pandas as pd
+
     uploads_root = _uploads_dir()
     db_path = _active_db_path()
     used_tables: set[str] = set()

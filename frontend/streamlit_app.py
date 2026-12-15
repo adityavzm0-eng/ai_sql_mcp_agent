@@ -855,18 +855,30 @@ def _render_black_sql(sql_query: str) -> None:
     st.code(sql_query, language="sql")
 
 
+@st.cache_resource(show_spinner=False)
+def _get_shared_mcp_client() -> MultiMCPClient:
+    """Create one shared MultiMCPClient per server process to avoid duplicate subprocesses on Render."""
+    settings = get_settings()
+    client = MultiMCPClient(
+        settings=settings,
+        server_definitions=settings.get_document_sql_server_definitions(),
+    )
+    statuses = client.connect_all()
+    doc_status = statuses.get("document_sql")
+    if not doc_status or doc_status.status != "connected":
+        client.reconnect_server("document_sql")
+    return client
+
+
 def _init_state() -> None:
     if "settings" not in st.session_state:
         st.session_state.settings = get_settings()
 
     if "mcp_client" not in st.session_state:
-        settings: AppSettings = st.session_state.settings
-        client = MultiMCPClient(
-            settings=settings,
-            server_definitions=settings.get_document_sql_server_definitions(),
-        )
-        client.connect_all()
-        client.call_tool("clear_active_document")
+        client = _get_shared_mcp_client()
+        doc_status = client.get_server_statuses().get("document_sql")
+        if doc_status and doc_status.status == "connected":
+            client.call_tool("clear_active_document")
         st.session_state.mcp_client = client
 
     if "chat_messages" not in st.session_state:
@@ -897,6 +909,10 @@ def _init_state() -> None:
 def _sync_uploaded_files(uploaded_files: List[Any]) -> None:
     settings: AppSettings = st.session_state.settings
     client: MultiMCPClient = st.session_state.mcp_client
+
+    doc_status = client.get_server_statuses().get("document_sql")
+    if not doc_status or doc_status.status != "connected":
+        client.reconnect_server("document_sql")
 
     if not uploaded_files:
         client.call_tool("clear_active_document")
@@ -1155,6 +1171,12 @@ def _render_sidebar() -> None:
             '</div>',
             unsafe_allow_html=True,
         )
+        if not is_connected:
+            if mcp_status and mcp_status.error:
+                st.error(f"MCP Error: {mcp_status.error}")
+            if st.button("🔌 Reconnect MCP", use_container_width=True):
+                client.reconnect_server("document_sql")
+                st.rerun()
         st.caption(f"🤖 Model: `{settings.gemini.model}`")
 
         if not settings.gemini.is_configured:
